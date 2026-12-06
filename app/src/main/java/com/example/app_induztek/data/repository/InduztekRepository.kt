@@ -14,6 +14,8 @@ import com.example.app_induztek.data.local.entities.TipoEquipoEntity
 import com.example.app_induztek.data.local.entities.UsuarioEntity
 import com.example.app_induztek.data.remote.dto.AsignacionCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionDto
+import com.example.app_induztek.data.remote.dto.SolicitudCuentaCrearDto
+import com.example.app_induztek.data.remote.dto.SolicitudCuentaDto
 import com.example.app_induztek.data.remote.dto.EquipoCrearDto
 import com.example.app_induztek.data.remote.dto.EquipoDto
 import com.example.app_induztek.data.remote.dto.InstalacionCrearDto
@@ -247,6 +249,15 @@ class InduztekRepository(
 
     suspend fun crearCliente(datos: ClienteCrearDto): ResultadoRemoto<UsuarioCreadoDto> =
         remote.crearCliente(datos).comoResultado()
+
+    suspend fun enviarSolicitudCuenta(datos: SolicitudCuentaCrearDto): ResultadoRemoto<SolicitudCuentaDto> =
+        remote.enviarSolicitudCuenta(datos).comoResultado()
+
+    suspend fun solicitudesPendientes(): ResultadoRemoto<List<SolicitudCuentaDto>> =
+        remote.solicitudesPendientes().comoResultado()
+
+    suspend fun rechazarSolicitud(id: Int, motivo: String): ResultadoRemoto<SolicitudCuentaDto> =
+        remote.rechazarSolicitud(id, motivo).comoResultado()
 
     suspend fun asignaciones(): ResultadoRemoto<List<AsignacionDto>> = remote.asignaciones().comoResultado()
 

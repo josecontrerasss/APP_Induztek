@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.app_induztek.data.remote.dto.AsignacionDto
 import com.example.app_induztek.data.remote.dto.EquipoDto
 import com.example.app_induztek.data.remote.dto.InstalacionDto
+import com.example.app_induztek.data.remote.dto.SolicitudCuentaDto
 import com.example.app_induztek.data.remote.dto.TipoEquipoDto
 import com.example.app_induztek.data.remote.dto.UsuarioDto
 import com.example.app_induztek.data.repository.InduztekRepository
@@ -30,6 +31,16 @@ data class NuevaEmpresaFormState(
     val errorTecnico: String? = null,
     val intentoEnviar: Boolean = false,
     val guardando: Boolean = false,
+    val error: String? = null,
+    val idSolicitud: Int? = null,
+    val motivoSolicitud: String? = null
+)
+
+data class RechazoSolicitudUiState(
+    val idSolicitud: Int,
+    val razonSocial: String,
+    val motivo: String = "",
+    val enviando: Boolean = false,
     val error: String? = null
 )
 
@@ -60,6 +71,8 @@ data class EmpresasUiState(
     val tecnicos: List<UsuarioDto> = emptyList(),
     val asignaciones: List<AsignacionDto> = emptyList(),
     val tipos: List<TipoEquipoDto> = emptyList(),
+    val solicitudes: List<SolicitudCuentaDto> = emptyList(),
+    val rechazo: RechazoSolicitudUiState? = null,
     val cargando: Boolean = false,
     val error: String? = null,
     val nuevaEmpresa: NuevaEmpresaFormState = NuevaEmpresaFormState(),
@@ -79,9 +92,16 @@ class EmpresasViewModel(
 
     private var cargaDetalle: Job? = null
 
+    companion object {
+        const val MOTIVO_RECHAZO_MINIMO = 5
+        const val MOTIVO_RECHAZO_MAXIMO = 255
+    }
+
     fun cargar() {
         val estado = _uiState.value
-        if (estado.cargando || estado.nuevaEmpresa.guardando || estado.detalle?.guardandoAsignacion == true) return
+        if (estado.cargando || estado.nuevaEmpresa.guardando || estado.detalle?.guardandoAsignacion == true ||
+            estado.rechazo?.enviando == true
+        ) return
         _uiState.value = estado.copy(cargando = true, error = null)
 
         viewModelScope.launch {
@@ -89,7 +109,8 @@ class EmpresasViewModel(
             val tecnicos = repository.usuariosPorRol(InduztekRepository.ROL_TECNICO)
             val asignaciones = repository.asignaciones()
             val tipos = repository.tiposEquipoRemotos()
-            val error = listOf(empresas, tecnicos, asignaciones, tipos)
+            val solicitudes = repository.solicitudesPendientes()
+            val error = listOf(empresas, tecnicos, asignaciones, tipos, solicitudes)
                 .filterIsInstance<ResultadoRemoto.Error>()
                 .firstOrNull()
             val actual = _uiState.value
@@ -103,6 +124,7 @@ class EmpresasViewModel(
                 asignaciones = (asignaciones as? ResultadoRemoto.Exito)?.datos ?: actual.asignaciones,
                 tipos = (tipos as? ResultadoRemoto.Exito)?.datos
                     ?.sortedBy { it.nombre.lowercase() } ?: actual.tipos,
+                solicitudes = (solicitudes as? ResultadoRemoto.Exito)?.datos ?: actual.solicitudes,
                 cargando = false,
                 error = error?.mensaje,
                 detalle = actual.detalle?.let { detalle ->
@@ -119,8 +141,82 @@ class EmpresasViewModel(
         _uiState.value = estado.copy(nuevaEmpresa = NuevaEmpresaFormState(visible = true))
     }
 
+    fun revisarSolicitud(idSolicitud: Int) {
+        val estado = _uiState.value
+        if (!puedeAbrirFormulario(estado)) return
+        val solicitud = estado.solicitudes.firstOrNull { it.idSolicitud == idSolicitud } ?: return
+        _uiState.value = estado.copy(
+            nuevaEmpresa = NuevaEmpresaFormState(
+                visible = true,
+                valores = ValidacionEmpresa.valoresDesde(solicitud).mapValues { (campo, valor) ->
+                    ValidacionEmpresa.filtrar(campo, valor)
+                },
+                idSolicitud = solicitud.idSolicitud,
+                motivoSolicitud = solicitud.motivo
+            )
+        )
+    }
+
+    fun abrirRechazo(idSolicitud: Int) {
+        val estado = _uiState.value
+        if (!puedeAbrirFormulario(estado)) return
+        val solicitud = estado.solicitudes.firstOrNull { it.idSolicitud == idSolicitud } ?: return
+        _uiState.value = estado.copy(
+            rechazo = RechazoSolicitudUiState(idSolicitud = solicitud.idSolicitud, razonSocial = solicitud.razonSocial)
+        )
+    }
+
+    fun onMotivoRechazoChange(valor: String) {
+        val estado = _uiState.value
+        val rechazo = estado.rechazo ?: return
+        if (rechazo.enviando) return
+        _uiState.value = estado.copy(
+            rechazo = rechazo.copy(motivo = FiltrosEntrada.textoLibre(valor, MOTIVO_RECHAZO_MAXIMO), error = null)
+        )
+    }
+
+    fun cerrarRechazo() {
+        val estado = _uiState.value
+        if (estado.rechazo?.enviando == true) return
+        _uiState.value = estado.copy(rechazo = null)
+    }
+
+    fun confirmarRechazo() {
+        val estado = _uiState.value
+        val rechazo = estado.rechazo ?: return
+        val motivo = rechazo.motivo.trim()
+        if (rechazo.enviando) return
+        if (motivo.length < MOTIVO_RECHAZO_MINIMO) {
+            _uiState.value = estado.copy(
+                rechazo = rechazo.copy(error = "Escribe al menos $MOTIVO_RECHAZO_MINIMO caracteres")
+            )
+            return
+        }
+
+        _uiState.value = estado.copy(rechazo = rechazo.copy(enviando = true, error = null))
+        viewModelScope.launch {
+            when (val resultado = repository.rechazarSolicitud(rechazo.idSolicitud, motivo)) {
+                is ResultadoRemoto.Exito -> {
+                    val actual = _uiState.value
+                    _uiState.value = actual.copy(
+                        solicitudes = actual.solicitudes.filterNot { it.idSolicitud == rechazo.idSolicitud },
+                        rechazo = null
+                    )
+                    messages.confirmar("Solicitud rechazada\n${rechazo.razonSocial}")
+                }
+                is ResultadoRemoto.Error -> {
+                    val actual = _uiState.value
+                    _uiState.value = actual.copy(
+                        rechazo = actual.rechazo?.copy(enviando = false, error = resultado.mensaje)
+                    )
+                }
+            }
+        }
+    }
+
     private fun puedeAbrirFormulario(estado: EmpresasUiState): Boolean =
-        !estado.nuevaEmpresa.visible && estado.detalle == null && estado.resultadoEmpresa == null
+        !estado.nuevaEmpresa.visible && estado.detalle == null && estado.resultadoEmpresa == null &&
+            estado.rechazo == null
 
     fun cerrarNuevaEmpresa() {
         val estado = _uiState.value
@@ -169,7 +265,7 @@ class EmpresasViewModel(
             return
         }
 
-        val solicitud = ValidacionEmpresa.clienteDesde(validado.valores, null)
+        val solicitud = ValidacionEmpresa.clienteDesde(validado.valores, validado.idSolicitud)
         val correo = solicitud.correo
 
         _uiState.value = estado.copy(nuevaEmpresa = validado.copy(guardando = true))
@@ -182,6 +278,7 @@ class EmpresasViewModel(
                     _uiState.value = actual.copy(
                         empresas = (actual.empresas.filterNot { it.idUsuario == empresa.idUsuario } + empresa)
                             .sortedBy { it.nombre.lowercase() },
+                        solicitudes = actual.solicitudes.filterNot { it.idSolicitud == validado.idSolicitud },
                         asignaciones = when (asignacion) {
                             is ResultadoRemoto.Exito -> agregarAsignacion(actual.asignaciones, asignacion.datos)
                             is ResultadoRemoto.Error -> actual.asignaciones
@@ -194,7 +291,10 @@ class EmpresasViewModel(
                             errorAsignacion = (asignacion as? ResultadoRemoto.Error)?.mensaje
                         )
                     )
-                    messages.confirmar("Empresa creada\n${empresa.nombre}")
+                    messages.confirmar(
+                        if (validado.idSolicitud != null) "Solicitud aprobada\n${empresa.nombre}"
+                        else "Empresa creada\n${empresa.nombre}"
+                    )
                 }
                 is ResultadoRemoto.Error -> _uiState.value = _uiState.value.copy(
                     nuevaEmpresa = validado.copy(error = resultado.mensaje)

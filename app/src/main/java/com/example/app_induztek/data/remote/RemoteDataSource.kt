@@ -15,8 +15,11 @@ import com.example.app_induztek.data.remote.dto.LoginRequestDto
 import com.example.app_induztek.data.remote.dto.PerfilUpdateDto
 import com.example.app_induztek.data.remote.dto.ProtocoloDto
 import com.example.app_induztek.data.remote.dto.ProtocoloSyncDto
+import com.example.app_induztek.data.remote.dto.RechazoSolicitudDto
 import com.example.app_induztek.data.remote.dto.RecuperarClaveRequestDto
 import com.example.app_induztek.data.remote.dto.RestablecerClaveRequestDto
+import com.example.app_induztek.data.remote.dto.SolicitudCuentaCrearDto
+import com.example.app_induztek.data.remote.dto.SolicitudCuentaDto
 import com.example.app_induztek.data.remote.dto.SyncResponseDto
 import com.example.app_induztek.data.remote.dto.TipoEquipoDto
 import com.example.app_induztek.data.remote.dto.UsuarioDto
@@ -80,6 +83,17 @@ class RemoteDataSource(private val api: ApiService) {
 
     suspend fun crearCliente(request: ClienteCrearDto): ApiResult<UsuarioCreadoDto> =
         safeCall(mensajeConflicto = "El RUT o el correo ya existen.") { api.crearCliente(request) }
+
+    suspend fun enviarSolicitudCuenta(request: SolicitudCuentaCrearDto): ApiResult<SolicitudCuentaDto> =
+        safeCall(mensajeConflicto = "Ya existe una cuenta o una solicitud pendiente con ese RUT o correo.") {
+            api.enviarSolicitudCuenta(request)
+        }
+
+    suspend fun solicitudesPendientes(): ApiResult<List<SolicitudCuentaDto>> =
+        safeCall { api.solicitudesPendientes() }
+
+    suspend fun rechazarSolicitud(id: Int, motivo: String): ApiResult<SolicitudCuentaDto> =
+        safeCall { api.rechazarSolicitud(id, RechazoSolicitudDto(motivo)) }
 
     suspend fun asignaciones(): ApiResult<List<AsignacionDto>> = safeCall { api.asignaciones() }
 

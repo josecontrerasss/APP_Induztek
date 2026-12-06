@@ -161,6 +161,35 @@ data class ClienteCrearDto(
     val idSolicitud: Int? = null
 )
 
+data class SolicitudCuentaCrearDto(
+    val rut: String,
+    val razonSocial: String,
+    val giro: String?,
+    val contactoNombre: String,
+    val contactoCargo: String?,
+    val telefono: String,
+    val correo: String,
+    val motivo: String
+)
+
+data class SolicitudCuentaDto(
+    val idSolicitud: Int,
+    val rut: String,
+    val razonSocial: String,
+    val giro: String?,
+    val contactoNombre: String,
+    val contactoCargo: String?,
+    val telefono: String,
+    val correo: String,
+    val motivo: String,
+    val estado: String,
+    val fechaSolicitud: String
+)
+
+data class RechazoSolicitudDto(
+    val motivo: String
+)
+
 data class AsignacionCrearDto(
     val idCliente: Int,
     val nombreCliente: String,

@@ -41,6 +41,8 @@ import com.example.app_induztek.data.local.entities.UsuarioEntity
 import com.example.app_induztek.ui.components.*
 import com.example.app_induztek.ui.screens.LoginScreen
 import com.example.app_induztek.ui.screens.RecuperarClaveScreen
+import com.example.app_induztek.ui.screens.SolicitudCuentaScreen
+import com.example.app_induztek.ui.viewmodel.SolicitudCuentaViewModel
 import com.example.app_induztek.ui.screens.cliente.*
 import com.example.app_induztek.ui.screens.tecnico.*
 import com.example.app_induztek.ui.theme.MiRegistroTheme
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class AuthDestino { LOGIN, RECUPERAR }
+enum class AuthDestino { LOGIN, RECUPERAR, SOLICITAR }
 
 @Composable
 fun MainNavigationRoot(
@@ -120,10 +122,22 @@ fun MainNavigationRoot(
                     onVolver = { destino = AuthDestino.LOGIN }
                 )
             }
+            pantalla == AuthDestino.SOLICITAR -> {
+                val solicitudViewModel: SolicitudCuentaViewModel = viewModel(factory = AppViewModelProvider.Factory)
+                BackHandler {
+                    solicitudViewModel.reiniciar()
+                    destino = AuthDestino.LOGIN
+                }
+                SolicitudCuentaScreen(
+                    viewModel = solicitudViewModel,
+                    onVolver = { destino = AuthDestino.LOGIN }
+                )
+            }
             else -> LoginScreen(
                 viewModel = loginViewModel,
                 onLoginSuccess = { destino = AuthDestino.LOGIN },
-                onRecuperarClick = { destino = AuthDestino.RECUPERAR }
+                onRecuperarClick = { destino = AuthDestino.RECUPERAR },
+                onSolicitarCuentaClick = { destino = AuthDestino.SOLICITAR }
             )
         }
     }
