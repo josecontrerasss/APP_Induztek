@@ -1,5 +1,14 @@
 package com.example.app_induztek.data.remote
 
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.MultipartBody
+import okhttp3.MediaType.Companion.toMediaType
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.io.File
+import com.example.app_induztek.data.remote.dto.RechazoDto
+import com.example.app_induztek.data.remote.dto.FotoRespuestaDto
+import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
 import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
 import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
 import com.example.app_induztek.data.remote.dto.ClienteCrearDto
@@ -54,6 +63,8 @@ class RemoteDataSource(private val api: ApiService) {
         safeCall { api.instalacionesCliente(id) }
 
     suspend fun visitasCliente(id: Int): ApiResult<List<VisitaDto>> = safeCall { api.visitasCliente(id) }
+
+    suspend fun contactoTecnico(id: Int): ApiResult<ContactoTecnicoDto> = safeCall { api.contactoTecnico(id) }
 
     suspend fun protocolosCliente(id: Int): ApiResult<List<ProtocoloDto>> =
         safeCall { api.protocolosCliente(id) }
@@ -114,8 +125,38 @@ class RemoteDataSource(private val api: ApiService) {
 
     suspend fun protocolosPendientes(): ApiResult<List<ProtocoloSyncDto>> = safeCall { api.protocolosPendientes() }
 
-    suspend fun revisarProtocolo(id: Int, aprobar: Boolean): ApiResult<ProtocoloDto> =
-        safeCall { if (aprobar) api.aprobarProtocolo(id) else api.rechazarProtocolo(id) }
+    suspend fun revisarProtocolo(id: Int, aprobar: Boolean, motivo: String?): ApiResult<ProtocoloDto> =
+        safeCall {
+            if (aprobar) api.aprobarProtocolo(id) else api.rechazarProtocolo(id, RechazoDto(motivo.orEmpty()))
+        }
+
+    suspend fun subirFoto(archivo: File): ApiResult<FotoRespuestaDto> = safeCall {
+        val mediaType = when (archivo.extension.lowercase()) {
+            "jpg", "jpeg" -> "image/jpeg"
+            else -> "image/png"
+        }
+        val parte = MultipartBody.Part.createFormData(
+            "archivo",
+            archivo.name,
+            archivo.asRequestBody(mediaType.toMediaType())
+        )
+        api.subirFoto(parte)
+    }
+
+    suspend fun descargarFoto(url: String): ByteArray? {
+        val ruta = url.removePrefix("/api/")
+        if (!ruta.startsWith("protocolos/fotos/")) return null
+        return withContext(Dispatchers.IO) {
+            try {
+                when (val resultado = safeCall { api.descargarFoto(ruta) }) {
+                    is ApiResult.Success -> resultado.data.use { it.bytes() }
+                    else -> null
+                }
+            } catch (e: IOException) {
+                null
+            }
+        }
+    }
 
     private suspend fun <T : Any> safeCall(
         respaldo: T? = null,

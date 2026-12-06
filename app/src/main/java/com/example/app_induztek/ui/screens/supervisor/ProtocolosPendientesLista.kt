@@ -1,5 +1,6 @@
 package com.example.app_induztek.ui.screens.supervisor
 
+import com.example.app_induztek.ui.components.FotoProtocolo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,14 +18,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
@@ -39,9 +47,13 @@ fun ProtocolosPendientesLista(
     nombreEmpresa: (Int?) -> String,
     nombreTecnico: (Int) -> String,
     onAprobar: (Int) -> Unit,
-    onRechazar: (Int) -> Unit,
+    onRechazar: (Int, String) -> Unit,
+    descargarFoto: suspend (String) -> ByteArray?,
     modifier: Modifier = Modifier
 ) {
+    var idRechazo by rememberSaveable { mutableStateOf<Int?>(null) }
+    var idAbierto by rememberSaveable { mutableStateOf<Int?>(null) }
+
     if (pendientes.isEmpty()) {
         Column(
             modifier = modifier.fillMaxSize().padding(32.dp),
@@ -75,7 +87,9 @@ fun ProtocolosPendientesLista(
         ) {
             items(pendientes, key = { it.protocolo.idProtocolo }) { item ->
                 val p = item.protocolo
+                val abierto = idAbierto == p.idProtocolo
                 Card(
+                    onClick = { idAbierto = if (abierto) null else p.idProtocolo },
                     modifier = Modifier.fillMaxWidth().animateItem()
                 ) {
                     Column(
@@ -119,13 +133,41 @@ fun ProtocolosPendientesLista(
                                 fontStyle = FontStyle.Italic
                             )
                         }
+                        if (abierto) {
+                            Text(
+                                text = "Condiciones: ${p.temperaturaC ?: "-"} °C · ${p.humedadPct ?: "-"} % humedad",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            p.descripcionMantenimiento?.takeIf { it.isNotBlank() }?.let {
+                                Text(text = it, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (p.fotoUrl.isNullOrBlank()) {
+                                Text(
+                                    text = "Sin foto de evidencia",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                FotoProtocolo(
+                                    fotoLocal = null,
+                                    fotoUrl = p.fotoUrl,
+                                    descargar = descargarFoto,
+                                    modifier = Modifier.fillMaxWidth().height(220.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (abierto) "Ocultar detalle" else "Toca para ver la foto y el detalle",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
-                                onClick = { onRechazar(p.idProtocolo) },
+                                onClick = { idRechazo = p.idProtocolo },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                             ) {
@@ -146,5 +188,41 @@ fun ProtocolosPendientesLista(
                 }
             }
         }
+    }
+
+    idRechazo?.let { id ->
+        var motivo by rememberSaveable(id) { mutableStateOf("") }
+        val motivoValidado = motivo.trim()
+        AlertDialog(
+            onDismissRequest = { idRechazo = null },
+            title = { Text("Rechazar protocolo") },
+            text = {
+                OutlinedTextField(
+                    value = motivo,
+                    onValueChange = { motivo = it.take(255) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Motivo del rechazo") },
+                    supportingText = { Text("${motivo.length}/255") },
+                    maxLines = 5
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRechazar(id, motivoValidado)
+                        idRechazo = null
+                    },
+                    enabled = motivoValidado.length >= 5,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Rechazar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { idRechazo = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }

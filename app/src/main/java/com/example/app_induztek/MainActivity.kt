@@ -165,9 +165,10 @@ fun SupervisorRaiz(
             },
             onCerrarSesion = supervisorViewModel::cerrarSesion,
             onAprobarProtocolo = { supervisorViewModel.revisarProtocolo(it, aprobar = true) },
-            onRechazarProtocolo = { supervisorViewModel.revisarProtocolo(it, aprobar = false) },
+            onRechazarProtocolo = { id, motivo -> supervisorViewModel.revisarProtocolo(id, aprobar = false, motivo = motivo) },
             nombreEmpresa = supervisorViewModel::nombreEmpresa,
             nombreTecnico = supervisorViewModel::nombreTecnico,
+            descargarFoto = supervisorViewModel::descargarFoto,
             pestanaEmpresas = { EmpresasTab(viewModel = empresasViewModel) },
             pestanaTecnicos = {
                 CrearTecnicoFormulario(
@@ -231,8 +232,8 @@ fun InduztekApp(
             TecnicoTab.INICIO -> "Inicio Técnico"
             TecnicoTab.MEDICIONES -> "Nueva Medición"
             TecnicoTab.EQUIPOS -> "Equipos en Planta"
-            TecnicoTab.SINCRONIZAR -> "Sincronización"
-            TecnicoTab.MAS -> "Más Información"
+            TecnicoTab.PROTOCOLOS -> "Protocolos"
+            TecnicoTab.PERFIL -> "Mi perfil"
         }
         UserRole.CLIENTE -> when (clienteTab) {
             ClienteTab.INICIO -> "Mis Instalaciones"
@@ -311,8 +312,8 @@ fun InduztekApp(
                                 onLogout = { shellViewModel.cerrarSesion() }
                             )
                             TecnicoTab.EQUIPOS -> TecnicoEquiposScreen(viewModel = tecnicoViewModel, registroViewModel = registroTerrenoViewModel)
-                            TecnicoTab.SINCRONIZAR -> TecnicoSincronizacionScreen(viewModel = tecnicoViewModel)
-                            TecnicoTab.MAS -> TecnicoMasScreen(viewModel = tecnicoViewModel)
+                            TecnicoTab.PROTOCOLOS -> TecnicoProtocolosScreen(viewModel = tecnicoViewModel)
+                            TecnicoTab.PERFIL -> TecnicoPerfilScreen()
                         }
                     }
                     UserRole.CLIENTE -> {

@@ -104,9 +104,14 @@ data class ProtocoloDto(
     val estado: String?,
     val resultado: String,
     val sincronizado: Boolean?,
-    val fotoPath: String?,
-    val idCliente: Int? = null
+    val fotoUrl: String?,
+    val idCliente: Int? = null,
+    val motivoRechazo: String? = null
 )
+
+data class RechazoDto(val motivo: String)
+
+data class FotoRespuestaDto(val url: String)
 
 data class MedicionDto(
     val idMedicion: Int,
@@ -127,6 +132,13 @@ data class SyncResponseDto(
     val sincronizados: Int,
     val aceptados: List<String>?,
     val rechazados: List<String>?
+)
+
+data class ContactoTecnicoDto(
+    val idUsuario: Int,
+    val nombre: String,
+    val correo: String,
+    val telefono: String?
 )
 
 data class AsignacionDto(

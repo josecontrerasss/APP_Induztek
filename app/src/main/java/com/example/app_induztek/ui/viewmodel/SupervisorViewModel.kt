@@ -161,13 +161,13 @@ class SupervisorViewModel(
         }
     }
 
-    fun revisarProtocolo(idProtocolo: Int, aprobar: Boolean) {
+    fun revisarProtocolo(idProtocolo: Int, aprobar: Boolean, motivo: String? = null) {
         if (!revisionesEnCurso.add(idProtocolo)) return
         viewModelScope.launch {
             try {
                 operaciones.withLock {
                     _uiState.value = _uiState.value.copy(error = null)
-                    when (val resultado = repository.revisarProtocolo(idProtocolo, aprobar)) {
+                    when (val resultado = repository.revisarProtocolo(idProtocolo, aprobar, motivo)) {
                         is ResultadoRemoto.Exito -> {
                             val estado = _uiState.value
                             _uiState.value = estado.copy(
@@ -194,4 +194,6 @@ class SupervisorViewModel(
     fun cerrarSesion() {
         session.logout()
     }
+
+    suspend fun descargarFoto(url: String): ByteArray? = repository.descargarFoto(url)
 }

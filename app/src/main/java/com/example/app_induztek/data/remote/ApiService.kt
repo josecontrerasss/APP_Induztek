@@ -18,14 +18,22 @@ import com.example.app_induztek.data.remote.dto.TipoEquipoDto
 import com.example.app_induztek.data.remote.dto.UsuarioDto
 import com.example.app_induztek.data.remote.dto.VisitaDto
 import retrofit2.Response
+import okhttp3.ResponseBody
+import okhttp3.MultipartBody
 import com.example.app_induztek.data.remote.dto.AsignacionCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionDto
 import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
 import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
 import com.example.app_induztek.data.remote.dto.ClienteCrearDto
+import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
+import com.example.app_induztek.data.remote.dto.RechazoDto
+import com.example.app_induztek.data.remote.dto.FotoRespuestaDto
 import com.example.app_induztek.data.remote.dto.EquipoCrearDto
 import com.example.app_induztek.data.remote.dto.InstalacionCrearDto
 import retrofit2.http.Body
+import retrofit2.http.Url
+import retrofit2.http.Part
+import retrofit2.http.Multipart
 import retrofit2.http.DELETE
 import retrofit2.http.Query
 import retrofit2.http.GET
@@ -108,6 +116,9 @@ interface ApiService {
     @DELETE("asignaciones/{id}")
     suspend fun eliminarAsignacion(@Path("id") id: Int): Response<Unit>
 
+    @GET("usuarios/tecnicos/{id}/contacto")
+    suspend fun contactoTecnico(@Path("id") id: Int): Response<ContactoTecnicoDto>
+
     @GET("tecnicos/{id}/empresas")
     suspend fun empresasTecnico(@Path("id") id: Int): Response<List<AsignacionDto>>
 
@@ -127,7 +138,14 @@ interface ApiService {
     suspend fun aprobarProtocolo(@Path("id") id: Int): Response<ProtocoloDto>
 
     @PUT("protocolos/{id}/rechazar")
-    suspend fun rechazarProtocolo(@Path("id") id: Int): Response<ProtocoloDto>
+    suspend fun rechazarProtocolo(@Path("id") id: Int, @Body request: RechazoDto): Response<ProtocoloDto>
+
+    @Multipart
+    @POST("protocolos/fotos")
+    suspend fun subirFoto(@Part archivo: MultipartBody.Part): Response<FotoRespuestaDto>
+
+    @GET
+    suspend fun descargarFoto(@Url url: String): Response<ResponseBody>
 
     @POST("protocolos/sincronizar")
     suspend fun sincronizarProtocolos(@Body lista: List<ProtocoloSyncDto>): Response<SyncResponseDto>

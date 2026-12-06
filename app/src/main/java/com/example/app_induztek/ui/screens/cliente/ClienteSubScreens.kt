@@ -1,5 +1,12 @@
 package com.example.app_induztek.ui.screens.cliente
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.app_induztek.ui.viewmodel.TecnicosAsignados
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AssistChip
+import android.net.Uri
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -181,6 +188,7 @@ fun ClientePerfilScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -223,7 +231,7 @@ fun ClientePerfilScreen(
 @Composable
 private fun PerfilModoLectura(
     perfil: UsuarioEntity?,
-    tecnicosAsignados: String?,
+    tecnicosAsignados: TecnicosAsignados?,
     onEditar: () -> Unit,
     onCambiarClave: () -> Unit
 ) {
@@ -278,11 +286,7 @@ private fun PerfilModoLectura(
             if (contactoNombre != null) add(contactoNombre)
             if (contactoCargo != null) add("($contactoCargo)")
         }.joinToString(" ")
-        PerfilItem(
-            icon = Icons.Default.Engineering,
-            title = "Técnico Responsable Induztek",
-            subtitle = tecnicosAsignados ?: "Cargando..."
-        )
+        TecnicoResponsable(tecnicosAsignados)
 
         PerfilItem(
             icon = Icons.Default.Person,
@@ -307,12 +311,6 @@ private fun PerfilModoLectura(
                 subtitle = telefono
             )
         }
-
-        PerfilItem(
-            icon = Icons.Default.Security,
-            title = "Nivel de Acceso",
-            subtitle = "P-04 Cliente Empresa (Acceso Seguro Read-Only RN-18)"
-        )
 
         OutlinedButton(
             onClick = onEditar,
@@ -467,6 +465,49 @@ private fun PerfilModoEdicion(
                     )
                 } else {
                     Text("Guardar cambios")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TecnicoResponsable(estado: TecnicosAsignados?) {
+    val contexto = LocalContext.current
+    if (estado == null || estado.tecnicos.isEmpty()) {
+        PerfilItem(
+            icon = Icons.Default.Engineering,
+            title = "Técnico Responsable Induztek",
+            subtitle = estado?.mensaje ?: "Cargando..."
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        estado.tecnicos.forEach { tecnico ->
+            PerfilItem(
+                icon = Icons.Default.Engineering,
+                title = "Técnico Responsable Induztek",
+                subtitle = tecnico.nombre
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 36.dp)) {
+                if (tecnico.correo.isNotBlank()) {
+                    AssistChip(
+                        onClick = {
+                            runCatching { contexto.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${tecnico.correo}"))) }
+                        },
+                        label = { Text(tecnico.correo) },
+                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = "Escribir correo") }
+                    )
+                }
+                val telefono = tecnico.telefono?.ifBlank { null }
+                if (telefono != null) {
+                    AssistChip(
+                        onClick = {
+                            runCatching { contexto.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${telefono.filter { it.isDigit() || it == '+' }}"))) }
+                        },
+                        label = { Text(telefono) },
+                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = "Llamar") }
+                    )
                 }
             }
         }
