@@ -8,18 +8,8 @@ data class LoginRequestDto(
 data class AuthResponseDto(
     val token: String,
     val rol: String,
-    val usuario: UsuarioDto
-)
-
-data class RegistroRequestDto(
-    val rut: String,
-    val nombre: String,
-    val correo: String,
-    val telefono: String?,
-    val password: String,
-    val giro: String? = null,
-    val contactoNombre: String? = null,
-    val contactoCargo: String? = null
+    val usuario: UsuarioDto,
+    val debeCambiarClave: Boolean = false
 )
 
 data class RecuperarClaveRequestDto(
@@ -156,9 +146,19 @@ data class TecnicoCrearDto(
     val correo: String
 )
 
-data class TecnicoCreadoDto(
-    val tecnico: UsuarioDto,
-    val claveTemporal: String
+data class UsuarioCreadoDto(
+    val usuario: UsuarioDto
+)
+
+data class ClienteCrearDto(
+    val rut: String,
+    val razonSocial: String,
+    val giro: String?,
+    val contactoNombre: String?,
+    val contactoCargo: String?,
+    val telefono: String,
+    val correo: String,
+    val idSolicitud: Int? = null
 )
 
 data class AsignacionCrearDto(

@@ -1,5 +1,8 @@
 package com.example.app_induztek
 
+import com.example.app_induztek.ui.viewmodel.EmpresasViewModel
+import com.example.app_induztek.ui.screens.supervisor.EmpresasTab
+import com.example.app_induztek.ui.screens.CambiarClaveObligatoriaScreen
 import com.example.app_induztek.ui.screens.supervisor.SupervisorScreen
 import com.example.app_induztek.ui.screens.supervisor.CrearTecnicoFormulario
 import com.example.app_induztek.ui.viewmodel.SupervisorViewModel
@@ -38,14 +41,12 @@ import com.example.app_induztek.data.local.entities.UsuarioEntity
 import com.example.app_induztek.ui.components.*
 import com.example.app_induztek.ui.screens.LoginScreen
 import com.example.app_induztek.ui.screens.RecuperarClaveScreen
-import com.example.app_induztek.ui.screens.RegistroClienteScreen
 import com.example.app_induztek.ui.screens.cliente.*
 import com.example.app_induztek.ui.screens.tecnico.*
 import com.example.app_induztek.ui.theme.MiRegistroTheme
 import com.example.app_induztek.ui.viewmodel.ClienteTab
 import com.example.app_induztek.ui.viewmodel.AppViewModelProvider
 import com.example.app_induztek.ui.viewmodel.LoginViewModel
-import com.example.app_induztek.ui.viewmodel.RegistroViewModel
 import com.example.app_induztek.ui.viewmodel.ClienteViewModel
 import com.example.app_induztek.ui.viewmodel.MedicionViewModel
 import com.example.app_induztek.ui.viewmodel.ShellViewModel
@@ -70,16 +71,31 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class AuthDestino { LOGIN, REGISTRO, RECUPERAR }
+enum class AuthDestino { LOGIN, RECUPERAR }
 
 @Composable
 fun MainNavigationRoot(
-    loginViewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory),
-    registroViewModel: RegistroViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    loginViewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val currentUser by loginViewModel.currentUser.collectAsStateWithLifecycle()
     val rolActual by loginViewModel.currentRole.collectAsStateWithLifecycle()
     var destino by remember { mutableStateOf(AuthDestino.LOGIN) }
+    val cambioObligatorio by loginViewModel.cambioObligatorio.collectAsStateWithLifecycle()
+
+    val usuarioConClaveTemporal = currentUser
+    val cambioPendiente = cambioObligatorio
+    if (usuarioConClaveTemporal != null && cambioPendiente != null) {
+        BackHandler { loginViewModel.cerrarSesion() }
+        CambiarClaveObligatoriaScreen(
+            nombre = usuarioConClaveTemporal.nombre,
+            estado = cambioPendiente,
+            onClaveNuevaChange = loginViewModel::onCambioObligatorioClaveChange,
+            onConfirmarChange = loginViewModel::onCambioObligatorioConfirmarChange,
+            onGuardar = loginViewModel::guardarCambioObligatorio,
+            onCerrarSesion = loginViewModel::cerrarSesion
+        )
+        return
+    }
 
     AnimatedContent(
         targetState = currentUser to destino,
@@ -94,13 +110,6 @@ fun MainNavigationRoot(
         when {
             user != null && rolActual == UserRole.SUPERVISOR -> SupervisorRaiz()
             user != null -> InduztekApp(user = user)
-            pantalla == AuthDestino.REGISTRO -> {
-                BackHandler { destino = AuthDestino.LOGIN }
-                RegistroClienteScreen(
-                    viewModel = registroViewModel,
-                    onVolver = { destino = AuthDestino.LOGIN }
-                )
-            }
             pantalla == AuthDestino.RECUPERAR -> {
                 BackHandler {
                     loginViewModel.reiniciarRecuperacion()
@@ -114,7 +123,6 @@ fun MainNavigationRoot(
             else -> LoginScreen(
                 viewModel = loginViewModel,
                 onLoginSuccess = { destino = AuthDestino.LOGIN },
-                onRegistroClick = { destino = AuthDestino.REGISTRO },
                 onRecuperarClick = { destino = AuthDestino.RECUPERAR }
             )
         }
@@ -124,6 +132,7 @@ fun MainNavigationRoot(
 @Composable
 fun SupervisorRaiz(
     supervisorViewModel: SupervisorViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    empresasViewModel: EmpresasViewModel = viewModel(factory = AppViewModelProvider.Factory),
     shellViewModel: ShellViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val estado by supervisorViewModel.uiState.collectAsStateWithLifecycle()
@@ -136,27 +145,23 @@ fun SupervisorRaiz(
         SupervisorScreen(
             nombre = supervisorViewModel.nombreSupervisor,
             estado = estado,
-            onSeleccionarCliente = supervisorViewModel::seleccionarCliente,
-            onSeleccionarTecnico = supervisorViewModel::seleccionarTecnico,
-            onAsignar = supervisorViewModel::asignar,
-            onEliminar = supervisorViewModel::eliminar,
-            onRecargar = supervisorViewModel::cargar,
+            onRecargar = {
+                supervisorViewModel.cargar()
+                empresasViewModel.cargar()
+            },
             onCerrarSesion = supervisorViewModel::cerrarSesion,
             onAprobarProtocolo = { supervisorViewModel.revisarProtocolo(it, aprobar = true) },
             onRechazarProtocolo = { supervisorViewModel.revisarProtocolo(it, aprobar = false) },
             nombreEmpresa = supervisorViewModel::nombreEmpresa,
             nombreTecnico = supervisorViewModel::nombreTecnico,
+            pestanaEmpresas = { EmpresasTab(viewModel = empresasViewModel) },
             pestanaTecnicos = {
                 CrearTecnicoFormulario(
                     estado = crearTecnico,
                     tecnicos = estado.tecnicos,
-                    onRutChange = supervisorViewModel::onTecnicoRutChange,
-                    onNombreChange = supervisorViewModel::onTecnicoNombreChange,
-                    onApellidoChange = supervisorViewModel::onTecnicoApellidoChange,
-                    onTelefonoChange = supervisorViewModel::onTecnicoTelefonoChange,
-                    onCorreoChange = supervisorViewModel::onTecnicoCorreoChange,
+                    onCampoChange = supervisorViewModel::onCampoTecnicoChange,
                     onCrear = supervisorViewModel::crearTecnico,
-                    onCerrarClave = supervisorViewModel::cerrarClaveTemporal
+                    onCerrarResultado = supervisorViewModel::cerrarResultadoTecnico
                 )
             }
         )

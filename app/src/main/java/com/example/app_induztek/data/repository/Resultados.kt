@@ -21,14 +21,13 @@ sealed interface ResultadoCambioClave {
     data class Error(val mensaje: String) : ResultadoCambioClave
 }
 
-sealed interface ResultadoRegistro {
-    data class Exito(val idUsuario: Long) : ResultadoRegistro
-    data object RutOCorreoDuplicado : ResultadoRegistro
-    data class Error(val mensaje: String) : ResultadoRegistro
-}
-
 sealed interface ResultadoLogin {
-    data class Exito(val usuario: UsuarioEntity, val rol: String, val sinConexion: Boolean) : ResultadoLogin
+    data class Exito(
+        val usuario: UsuarioEntity,
+        val rol: String,
+        val sinConexion: Boolean,
+        val debeCambiarClave: Boolean = false
+    ) : ResultadoLogin
     data object CredencialesInvalidas : ResultadoLogin
     data object SinConexion : ResultadoLogin
     data class Error(val mensaje: String) : ResultadoLogin

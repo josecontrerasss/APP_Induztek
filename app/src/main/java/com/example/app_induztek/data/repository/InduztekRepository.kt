@@ -1,7 +1,9 @@
 package com.example.app_induztek.data.repository
 
+import com.example.app_induztek.data.remote.dto.TipoEquipoDto
 import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
-import com.example.app_induztek.data.remote.dto.TecnicoCreadoDto
+import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
+import com.example.app_induztek.data.remote.dto.ClienteCrearDto
 import android.database.sqlite.SQLiteConstraintException
 import com.example.app_induztek.data.local.AppDatabase
 import com.example.app_induztek.data.local.entities.EquipoEntity
@@ -22,7 +24,6 @@ import com.example.app_induztek.data.remote.TokenStore
 import com.example.app_induztek.data.remote.dto.PerfilUpdateDto
 import com.example.app_induztek.data.remote.dto.ProtocoloDto
 import com.example.app_induztek.data.remote.dto.ProtocoloSyncDto
-import com.example.app_induztek.data.remote.dto.RegistroRequestDto
 import com.example.app_induztek.data.remote.dto.UsuarioDto
 import com.example.app_induztek.data.remote.toDto
 import com.example.app_induztek.data.remote.toEntity
@@ -53,7 +54,12 @@ class InduztekRepository(
                 val usuario = guardarUsuarioRemoto(resultado.data.usuario, password)
                 tokenStore.guardar(usuario.id_usuario, resultado.data.token)
                 descargarDatos(usuario.id_usuario, resultado.data.rol)
-                ResultadoLogin.Exito(usuario, resultado.data.rol, sinConexion = false)
+                ResultadoLogin.Exito(
+                    usuario,
+                    resultado.data.rol,
+                    sinConexion = false,
+                    debeCambiarClave = resultado.data.debeCambiarClave
+                )
             }
             is ApiResult.HttpError -> when {
                 resultado.code == 401 -> ResultadoLogin.CredencialesInvalidas
@@ -73,36 +79,6 @@ class InduztekRepository(
         tokenStore.restaurar(usuario.id_usuario)
         val rol = usuarioDao.getRolCodigoByUsuario(usuario.id_usuario) ?: ROL_TECNICO
         return ResultadoLogin.Exito(usuario, rol, sinConexion = true)
-    }
-
-    suspend fun getRolId(codigo: String): Int? = rolDao.getRolIdPorCodigo(codigo)
-
-    suspend fun registrarCliente(cliente: UsuarioEntity, passwordPlano: String): ResultadoRegistro {
-        if (!PasswordPolicy.evaluar(passwordPlano).valida) {
-            return ResultadoRegistro.Error("La contraseña no cumple los requisitos.")
-        }
-        if (!RutValidator.esValido(cliente.rut)) {
-            return ResultadoRegistro.Error("RUT inválido.")
-        }
-        val solicitud = RegistroRequestDto(
-            rut = RutValidator.formatear(cliente.rut),
-            nombre = cliente.nombre,
-            correo = cliente.correo.trim().lowercase().replace(" ", ""),
-            telefono = cliente.telefono.ifBlank { null },
-            password = passwordPlano
-        )
-        return when (val resultado = remote.registro(solicitud)) {
-            is ApiResult.Success -> {
-                val usuario = guardarUsuarioRemoto(resultado.data, passwordPlano)
-                ResultadoRegistro.Exito(usuario.id_usuario.toLong())
-            }
-            is ApiResult.HttpError -> when {
-                resultado.code == 409 -> ResultadoRegistro.RutOCorreoDuplicado
-                resultado.code >= 500 -> ResultadoRegistro.Error(MENSAJE_SIN_CONEXION)
-                else -> ResultadoRegistro.Error(resultado.mensaje)
-            }
-            is ApiResult.NetworkError -> ResultadoRegistro.Error(MENSAJE_SIN_CONEXION)
-        }
     }
 
     suspend fun solicitarRecuperacionClave(correo: String): ResultadoRecuperacion {
@@ -251,7 +227,26 @@ class InduztekRepository(
 
     suspend fun usuariosPorRol(rol: String): ResultadoRemoto<List<UsuarioDto>> = remote.usuariosPorRol(rol).comoResultado()
 
-    suspend fun crearTecnico(datos: TecnicoCrearDto): ResultadoRemoto<TecnicoCreadoDto> = remote.crearTecnico(datos).comoResultado()
+    suspend fun crearTecnico(datos: TecnicoCrearDto): ResultadoRemoto<UsuarioCreadoDto> =
+        remote.crearTecnico(datos).comoResultado()
+
+    suspend fun crearEquipo(idInstalacion: Int, solicitud: EquipoCrearDto): ResultadoRemoto<EquipoDto> =
+        remote.crearEquipo(idInstalacion, solicitud).comoResultado()
+
+    suspend fun crearInstalacion(solicitud: InstalacionCrearDto): ResultadoRemoto<InstalacionDto> =
+        remote.crearInstalacion(solicitud).comoResultado()
+
+    suspend fun tiposEquipoRemotos(): ResultadoRemoto<List<TipoEquipoDto>> =
+        remote.tiposEquipo().comoResultado()
+
+    suspend fun equiposDeInstalacion(idInstalacion: Int): ResultadoRemoto<List<EquipoDto>> =
+        remote.equiposInstalacion(idInstalacion).comoResultado()
+
+    suspend fun instalacionesDeEmpresa(idCliente: Int): ResultadoRemoto<List<InstalacionDto>> =
+        remote.instalacionesCliente(idCliente).comoResultado()
+
+    suspend fun crearCliente(datos: ClienteCrearDto): ResultadoRemoto<UsuarioCreadoDto> =
+        remote.crearCliente(datos).comoResultado()
 
     suspend fun asignaciones(): ResultadoRemoto<List<AsignacionDto>> = remote.asignaciones().comoResultado()
 
@@ -301,7 +296,7 @@ class InduztekRepository(
         is ApiResult.HttpError -> ResultadoRemoto.Error(
             when {
                 code == 401 -> MENSAJE_SESION_EXPIRADA
-                code >= 500 -> MENSAJE_SIN_CONEXION
+                code >= 500 && !mensajeDelServidor -> MENSAJE_SIN_CONEXION
                 else -> mensaje
             }
         )

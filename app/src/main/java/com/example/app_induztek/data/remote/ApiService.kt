@@ -9,7 +9,6 @@ import com.example.app_induztek.data.remote.dto.PerfilUpdateDto
 import com.example.app_induztek.data.remote.dto.ProtocoloDto
 import com.example.app_induztek.data.remote.dto.ProtocoloSyncDto
 import com.example.app_induztek.data.remote.dto.RecuperarClaveRequestDto
-import com.example.app_induztek.data.remote.dto.RegistroRequestDto
 import com.example.app_induztek.data.remote.dto.RestablecerClaveRequestDto
 import com.example.app_induztek.data.remote.dto.SyncResponseDto
 import com.example.app_induztek.data.remote.dto.TipoEquipoDto
@@ -19,7 +18,8 @@ import retrofit2.Response
 import com.example.app_induztek.data.remote.dto.AsignacionCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionDto
 import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
-import com.example.app_induztek.data.remote.dto.TecnicoCreadoDto
+import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
+import com.example.app_induztek.data.remote.dto.ClienteCrearDto
 import com.example.app_induztek.data.remote.dto.EquipoCrearDto
 import com.example.app_induztek.data.remote.dto.InstalacionCrearDto
 import retrofit2.http.Body
@@ -35,8 +35,6 @@ interface ApiService {
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequestDto): Response<AuthResponseDto>
 
-    @POST("auth/registro")
-    suspend fun registro(@Body request: RegistroRequestDto): Response<UsuarioDto>
 
     @POST("auth/recuperar-clave")
     suspend fun recuperarClave(@Body request: RecuperarClaveRequestDto): Response<Unit>
@@ -84,7 +82,10 @@ interface ApiService {
     suspend fun usuariosPorRol(@Query("rol") rol: String): Response<List<UsuarioDto>>
 
     @POST("usuarios/tecnicos")
-    suspend fun crearTecnico(@Body request: TecnicoCrearDto): Response<TecnicoCreadoDto>
+    suspend fun crearTecnico(@Body request: TecnicoCrearDto): Response<UsuarioCreadoDto>
+
+    @POST("usuarios/clientes")
+    suspend fun crearCliente(@Body request: ClienteCrearDto): Response<UsuarioCreadoDto>
 
     @GET("asignaciones")
     suspend fun asignaciones(): Response<List<AsignacionDto>>

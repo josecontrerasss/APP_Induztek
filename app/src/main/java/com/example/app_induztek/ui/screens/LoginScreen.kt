@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +43,6 @@ import com.example.app_induztek.ui.viewmodel.LoginViewModel
 fun LoginScreen(
     viewModel: LoginViewModel,
     onLoginSuccess: () -> Unit,
-    onRegistroClick: () -> Unit,
     onRecuperarClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -139,15 +139,6 @@ fun LoginScreen(
                 onClick = { viewModel.iniciarSesion() }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            TextButton(onClick = onRegistroClick) {
-                Text(
-                    text = stringResource(R.string.btn_ir_registro),
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
         }
     }
 }

@@ -14,7 +14,7 @@ object AppViewModelProvider {
         }
         initializer {
             val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as InduztekApplication
-            RegistroViewModel(app.container.repository)
+            EmpresasViewModel(app.container.repository, app.container.messages)
         }
         initializer {
             val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as InduztekApplication
