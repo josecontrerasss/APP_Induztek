@@ -17,31 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class CampoInstalacion { CODIGO, NOMBRE, UBICACION, OBSERVACIONES }
-
-enum class CampoEquipo { TAG, MARCA, MODELO, SERIE, ANIO, POTENCIA, TENSION_PRIMARIA, TENSION_SECUNDARIA, CORRIENTE, OBSERVACIONES }
-
-data class InstalacionFormState(
-    val visible: Boolean = false,
-    val empresas: List<AsignacionDto> = emptyList(),
-    val cargandoEmpresas: Boolean = false,
-    val idCliente: Int? = null,
-    val valores: Map<CampoInstalacion, String> = emptyMap(),
-    val errores: Map<CampoInstalacion, String> = emptyMap(),
-    val errorGeneral: String? = null,
-    val guardando: Boolean = false
-)
-
-data class EquipoFormState(
-    val visible: Boolean = false,
-    val idInstalacion: Int? = null,
-    val idTipoEquipo: Int? = null,
-    val valores: Map<CampoEquipo, String> = emptyMap(),
-    val errores: Map<CampoEquipo, String> = emptyMap(),
-    val errorGeneral: String? = null,
-    val guardando: Boolean = false
-)
-
 class RegistroTerrenoViewModel(
     private val repository: InduztekRepository,
     private val session: SessionManager,

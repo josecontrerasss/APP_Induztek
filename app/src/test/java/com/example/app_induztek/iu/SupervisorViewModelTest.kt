@@ -59,7 +59,7 @@ class SupervisorViewModelTest {
         estado = "PENDIENTE_REVISION",
         resultado = "APROBADO",
         sincronizado = true,
-        fotoPath = null
+        fotoUrl = null
     )
 
     @Test
@@ -87,7 +87,7 @@ class SupervisorViewModelTest {
         )
         coEvery { repository.usuariosPorRol(any()) } returns ResultadoRemoto.Exito(emptyList())
         coEvery { repository.protocolosPendientes() } returns ResultadoRemoto.Exito(pendientes)
-        coEvery { repository.revisarProtocolo(1, true) } returns ResultadoRemoto.Exito(protocolo(1, "PRT-001"))
+        coEvery { repository.revisarProtocolo(1, true, null) } returns ResultadoRemoto.Exito(protocolo(1, "PRT-001"))
         viewModel.cargar()
 
         viewModel.revisarProtocolo(1, aprobar = true)

@@ -22,6 +22,7 @@ import okhttp3.ResponseBody
 import okhttp3.MultipartBody
 import com.example.app_induztek.data.remote.dto.AsignacionCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionDto
+import com.example.app_induztek.data.remote.dto.TipoEquipoCrearDto
 import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
 import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
 import com.example.app_induztek.data.remote.dto.ClienteCrearDto
@@ -70,6 +71,9 @@ interface ApiService {
 
     @GET("tipos-equipo")
     suspend fun tiposEquipo(): Response<List<TipoEquipoDto>>
+
+    @POST("tipos-equipo")
+    suspend fun crearTipoEquipo(@Body cuerpo: TipoEquipoCrearDto): Response<TipoEquipoDto>
 
     @GET("clientes/{id}/instalaciones")
     suspend fun instalacionesCliente(@Path("id") id: Int): Response<List<InstalacionDto>>

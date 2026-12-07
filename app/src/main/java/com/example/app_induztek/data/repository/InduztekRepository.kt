@@ -12,6 +12,7 @@ import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
 import com.example.app_induztek.data.remote.dto.ClienteCrearDto
 import android.database.sqlite.SQLiteConstraintException
 import com.example.app_induztek.data.local.AppDatabase
+import com.example.app_induztek.data.local.entities.EmpresaAsignadaEntity
 import com.example.app_induztek.data.local.entities.EquipoEntity
 import com.example.app_induztek.data.local.entities.InstalacionEntity
 import com.example.app_induztek.data.local.entities.MedicionEntity
@@ -54,6 +55,7 @@ class InduztekRepository(
     private val visitaDao = database.visitaDao()
     private val protocoloDao = database.protocoloDao()
     private val medicionDao = database.medicionDao()
+    private val empresaAsignadaDao = database.empresaAsignadaDao()
 
     suspend fun autenticar(correo: String, password: String): ResultadoLogin {
         val correoNormalizado = correo.trim().lowercase()
@@ -336,13 +338,13 @@ class InduztekRepository(
 
     suspend fun descargarFoto(url: String): ByteArray? = remote.descargarFoto(url)
 
-    suspend fun actualizarDatosTecnico(idTecnico: Int) {
-        if (tokenStore.token == null) return
-        try {
+    suspend fun actualizarDatosTecnico(idTecnico: Int): Boolean {
+        if (tokenStore.token == null) return false
+        return try {
             remote.tiposEquipo().datos()?.let { tipos -> tipoEquipoDao.upsertTiposEquipo(tipos.map { it.toEntity() }) }
             descargarDatosTecnico(idTecnico)
         } catch (e: SQLiteConstraintException) {
-            return
+            false
         }
     }
 
@@ -398,8 +400,8 @@ class InduztekRepository(
         remote.protocolosCliente(idCliente).datos()?.let { guardarProtocolosRemotos(it) }
     }
 
-    private suspend fun descargarDatosTecnico(idTecnico: Int) {
-        val instalaciones = remote.instalacionesTecnico(idTecnico).datos() ?: return
+    private suspend fun descargarDatosTecnico(idTecnico: Int): Boolean {
+        val instalaciones = remote.instalacionesTecnico(idTecnico).datos() ?: return false
         val equipos = remote.equiposTecnico(idTecnico).datos()
         val visitas = remote.visitasTecnico(idTecnico).datos()
         val idsInstalaciones = instalaciones.mapTo(mutableSetOf()) { it.idInstalacion }
@@ -420,10 +422,16 @@ class InduztekRepository(
             }
             obsoletas.chunked(MAX_IDS_SQL).forEach { instalacionDao.borrarInstalacionesSinPendientes(it) }
         }
+        remote.empresasTecnico(idTecnico).datos()?.let { empresas ->
+            empresaAsignadaDao.reemplazarDeTecnico(idTecnico, empresas.map {
+                EmpresaAsignadaEntity(it.idAsignacion, it.idCliente, it.idTecnico, it.nombreCliente, it.fechaVisita)
+            })
+        }
         remote.protocolosTecnico(idTecnico).datos()?.let { protocolos ->
             guardarProtocolosRemotos(protocolos)
             protocoloDao.borrarSincronizadosAusentes(idTecnico, protocolos.map { it.numero })
         }
+        return true
     }
 
     private suspend fun conciliarEquipos(idsInstalacion: Collection<Int>, equipos: List<EquipoDto>) {
