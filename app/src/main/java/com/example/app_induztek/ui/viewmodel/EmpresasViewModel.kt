@@ -1,5 +1,6 @@
 package com.example.app_induztek.ui.viewmodel
 
+import java.time.LocalDate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.app_induztek.data.remote.dto.AsignacionDto
@@ -413,6 +414,26 @@ class EmpresasViewModel(
                 is ResultadoRemoto.Exito -> {
                     terminarAsignacion { lista -> lista.filterNot { it.idAsignacion == idAsignacion } }
                     messages.confirmar("Asignación eliminada")
+                }
+                is ResultadoRemoto.Error -> terminarAsignacion(resultado.mensaje)
+            }
+        }
+    }
+
+    fun cambiarFechaVisita(idAsignacion: Int, fecha: LocalDate?) {
+        val estado = _uiState.value
+        val detalle = estado.detalle ?: return
+        if (estado.cargando || detalle.guardandoAsignacion || estado.asignaciones.none {
+                it.idAsignacion == idAsignacion && it.idCliente == detalle.empresa.idUsuario
+            }
+        ) return
+        _uiState.value = estado.copy(detalle = detalle.copy(guardandoAsignacion = true, errorAsignacion = null))
+
+        viewModelScope.launch {
+            when (val resultado = repository.cambiarFechaVisita(idAsignacion, fecha)) {
+                is ResultadoRemoto.Exito -> {
+                    terminarAsignacion { agregarAsignacion(it, resultado.datos) }
+                    messages.confirmar(if (fecha == null) "Fecha de visita quitada" else "Fecha de visita guardada")
                 }
                 is ResultadoRemoto.Error -> terminarAsignacion(resultado.mensaje)
             }

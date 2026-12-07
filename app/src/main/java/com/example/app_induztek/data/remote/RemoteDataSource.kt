@@ -1,30 +1,25 @@
 package com.example.app_induztek.data.remote
 
-import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.MultipartBody
-import okhttp3.MediaType.Companion.toMediaType
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import java.io.File
-import com.example.app_induztek.data.remote.dto.RechazoDto
-import com.example.app_induztek.data.remote.dto.FotoRespuestaDto
-import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
+import com.example.app_induztek.data.remote.dto.TipoEquipoCrearDto
+import com.example.app_induztek.data.remote.dto.FechaVisitaDto
 import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
 import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
-import com.example.app_induztek.data.remote.dto.ClienteCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionDto
-import com.example.app_induztek.data.remote.dto.TipoEquipoCrearDto
+import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
 import com.example.app_induztek.data.remote.dto.AuthResponseDto
+import com.example.app_induztek.data.remote.dto.ClienteCrearDto
 import com.example.app_induztek.data.remote.dto.EquipoCrearDto
 import com.example.app_induztek.data.remote.dto.InstalacionCrearDto
 import com.example.app_induztek.data.remote.dto.CambiarClaveRequestDto
 import com.example.app_induztek.data.remote.dto.EquipoDto
+import com.example.app_induztek.data.remote.dto.FotoRespuestaDto
 import com.example.app_induztek.data.remote.dto.InstalacionDto
 import com.example.app_induztek.data.remote.dto.LoginRequestDto
 import com.example.app_induztek.data.remote.dto.PerfilUpdateDto
 import com.example.app_induztek.data.remote.dto.ProtocoloDto
 import com.example.app_induztek.data.remote.dto.ProtocoloSyncDto
+import com.example.app_induztek.data.remote.dto.RechazoDto
 import com.example.app_induztek.data.remote.dto.RechazoSolicitudDto
 import com.example.app_induztek.data.remote.dto.RecuperarClaveRequestDto
 import com.example.app_induztek.data.remote.dto.RestablecerClaveRequestDto
@@ -34,8 +29,14 @@ import com.example.app_induztek.data.remote.dto.SyncResponseDto
 import com.example.app_induztek.data.remote.dto.TipoEquipoDto
 import com.example.app_induztek.data.remote.dto.UsuarioDto
 import com.example.app_induztek.data.remote.dto.VisitaDto
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import org.json.JSONObject
 import retrofit2.HttpException
 import retrofit2.Response
@@ -44,7 +45,6 @@ class RemoteDataSource(private val api: ApiService) {
 
     suspend fun login(correo: String, password: String): ApiResult<AuthResponseDto> =
         safeCall { api.login(LoginRequestDto(correo, password)) }
-
 
     suspend fun recuperarClave(correo: String): ApiResult<Unit> =
         safeCall(respaldo = Unit) { api.recuperarClave(RecuperarClaveRequestDto(correo)) }
@@ -66,9 +66,8 @@ class RemoteDataSource(private val api: ApiService) {
     suspend fun instalacionesCliente(id: Int): ApiResult<List<InstalacionDto>> =
         safeCall { api.instalacionesCliente(id) }
 
-    suspend fun visitasCliente(id: Int): ApiResult<List<VisitaDto>> = safeCall { api.visitasCliente(id) }
-
-    suspend fun contactoTecnico(id: Int): ApiResult<ContactoTecnicoDto> = safeCall { api.contactoTecnico(id) }
+    suspend fun visitasCliente(id: Int): ApiResult<List<VisitaDto>> =
+        safeCall { api.visitasCliente(id) }
 
     suspend fun protocolosCliente(id: Int): ApiResult<List<ProtocoloDto>> =
         safeCall { api.protocolosCliente(id) }
@@ -119,6 +118,9 @@ class RemoteDataSource(private val api: ApiService) {
 
     suspend fun empresasTecnico(id: Int): ApiResult<List<AsignacionDto>> = safeCall { api.empresasTecnico(id) }
 
+    suspend fun cambiarFechaVisita(id: Int, fecha: String?): ApiResult<AsignacionDto> =
+        safeCall { api.cambiarFechaVisita(id, FechaVisitaDto(fecha)) }
+
     suspend fun crearInstalacion(request: InstalacionCrearDto): ApiResult<InstalacionDto> =
         safeCall { api.crearInstalacion(request) }
 
@@ -126,6 +128,8 @@ class RemoteDataSource(private val api: ApiService) {
         safeCall { api.crearEquipo(idInstalacion, request) }
 
     suspend fun tecnicosCliente(id: Int): ApiResult<List<AsignacionDto>> = safeCall { api.tecnicosCliente(id) }
+
+    suspend fun contactoTecnico(id: Int): ApiResult<ContactoTecnicoDto> = safeCall { api.contactoTecnico(id) }
 
     suspend fun protocolosPendientes(): ApiResult<List<ProtocoloSyncDto>> = safeCall { api.protocolosPendientes() }
 

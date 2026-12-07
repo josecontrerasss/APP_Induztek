@@ -149,8 +149,11 @@ data class AsignacionDto(
     val nombreCliente: String,
     val idTecnico: Int,
     val nombreTecnico: String,
-    val fechaAsignacion: String?
+    val fechaAsignacion: String?,
+    val fechaVisita: String? = null
 )
+
+data class FechaVisitaDto(val fechaVisita: String?)
 
 data class TecnicoCrearDto(
     val rut: String,
@@ -158,10 +161,6 @@ data class TecnicoCrearDto(
     val apellido: String,
     val telefono: String,
     val correo: String
-)
-
-data class UsuarioCreadoDto(
-    val usuario: UsuarioDto
 )
 
 data class ClienteCrearDto(
@@ -202,6 +201,10 @@ data class SolicitudCuentaDto(
 
 data class RechazoSolicitudDto(
     val motivo: String
+)
+
+data class UsuarioCreadoDto(
+    val usuario: UsuarioDto
 )
 
 data class AsignacionCrearDto(

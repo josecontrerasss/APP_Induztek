@@ -1,13 +1,17 @@
 package com.example.app_induztek.data.remote
 
+import com.example.app_induztek.data.remote.dto.TipoEquipoCrearDto
+import com.example.app_induztek.data.remote.dto.FechaVisitaDto
 import com.example.app_induztek.data.remote.dto.AuthResponseDto
 import com.example.app_induztek.data.remote.dto.CambiarClaveRequestDto
 import com.example.app_induztek.data.remote.dto.EquipoDto
+import com.example.app_induztek.data.remote.dto.FotoRespuestaDto
 import com.example.app_induztek.data.remote.dto.InstalacionDto
 import com.example.app_induztek.data.remote.dto.LoginRequestDto
 import com.example.app_induztek.data.remote.dto.PerfilUpdateDto
 import com.example.app_induztek.data.remote.dto.ProtocoloDto
 import com.example.app_induztek.data.remote.dto.ProtocoloSyncDto
+import com.example.app_induztek.data.remote.dto.RechazoDto
 import com.example.app_induztek.data.remote.dto.RechazoSolicitudDto
 import com.example.app_induztek.data.remote.dto.RecuperarClaveRequestDto
 import com.example.app_induztek.data.remote.dto.RestablecerClaveRequestDto
@@ -18,35 +22,31 @@ import com.example.app_induztek.data.remote.dto.TipoEquipoDto
 import com.example.app_induztek.data.remote.dto.UsuarioDto
 import com.example.app_induztek.data.remote.dto.VisitaDto
 import retrofit2.Response
-import okhttp3.ResponseBody
-import okhttp3.MultipartBody
 import com.example.app_induztek.data.remote.dto.AsignacionCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionDto
-import com.example.app_induztek.data.remote.dto.TipoEquipoCrearDto
+import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
+import com.example.app_induztek.data.remote.dto.ClienteCrearDto
 import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
 import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
-import com.example.app_induztek.data.remote.dto.ClienteCrearDto
-import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
-import com.example.app_induztek.data.remote.dto.RechazoDto
-import com.example.app_induztek.data.remote.dto.FotoRespuestaDto
 import com.example.app_induztek.data.remote.dto.EquipoCrearDto
 import com.example.app_induztek.data.remote.dto.InstalacionCrearDto
+import okhttp3.MultipartBody
+import okhttp3.ResponseBody
 import retrofit2.http.Body
-import retrofit2.http.Url
-import retrofit2.http.Part
-import retrofit2.http.Multipart
 import retrofit2.http.DELETE
 import retrofit2.http.Query
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Url
 
 interface ApiService {
 
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequestDto): Response<AuthResponseDto>
-
 
     @POST("auth/recuperar-clave")
     suspend fun recuperarClave(@Body request: RecuperarClaveRequestDto): Response<Unit>
@@ -120,8 +120,8 @@ interface ApiService {
     @DELETE("asignaciones/{id}")
     suspend fun eliminarAsignacion(@Path("id") id: Int): Response<Unit>
 
-    @GET("usuarios/tecnicos/{id}/contacto")
-    suspend fun contactoTecnico(@Path("id") id: Int): Response<ContactoTecnicoDto>
+    @PUT("asignaciones/{id}/fecha-visita")
+    suspend fun cambiarFechaVisita(@Path("id") id: Int, @Body cuerpo: FechaVisitaDto): Response<AsignacionDto>
 
     @GET("tecnicos/{id}/empresas")
     suspend fun empresasTecnico(@Path("id") id: Int): Response<List<AsignacionDto>>
@@ -134,6 +134,9 @@ interface ApiService {
 
     @GET("clientes/{id}/tecnicos")
     suspend fun tecnicosCliente(@Path("id") id: Int): Response<List<AsignacionDto>>
+
+    @GET("usuarios/tecnicos/{id}/contacto")
+    suspend fun contactoTecnico(@Path("id") id: Int): Response<ContactoTecnicoDto>
 
     @GET("protocolos/pendientes")
     suspend fun protocolosPendientes(): Response<List<ProtocoloSyncDto>>

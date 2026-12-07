@@ -1,45 +1,45 @@
 package com.example.app_induztek.data.repository
 
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import java.io.File
-import com.example.app_induztek.data.local.entities.VisitaEntity
-import androidx.room.withTransaction
-import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
-import com.example.app_induztek.data.remote.dto.TipoEquipoDto
-import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
-import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
-import com.example.app_induztek.data.remote.dto.ClienteCrearDto
-import android.database.sqlite.SQLiteConstraintException
-import com.example.app_induztek.data.local.AppDatabase
 import com.example.app_induztek.data.local.entities.EmpresaAsignadaEntity
+import java.time.LocalDate
+import com.example.app_induztek.data.remote.dto.ContactoTecnicoDto
+import android.database.sqlite.SQLiteConstraintException
+import androidx.room.withTransaction
+import com.example.app_induztek.data.local.AppDatabase
 import com.example.app_induztek.data.local.entities.EquipoEntity
 import com.example.app_induztek.data.local.entities.InstalacionEntity
 import com.example.app_induztek.data.local.entities.MedicionEntity
 import com.example.app_induztek.data.local.entities.ProtocoloEntity
 import com.example.app_induztek.data.local.entities.TipoEquipoEntity
 import com.example.app_induztek.data.local.entities.UsuarioEntity
+import com.example.app_induztek.data.local.entities.VisitaEntity
+import com.example.app_induztek.data.remote.ApiResult
+import com.example.app_induztek.data.remote.RemoteDataSource
+import com.example.app_induztek.data.remote.TokenStore
 import com.example.app_induztek.data.remote.dto.AsignacionCrearDto
 import com.example.app_induztek.data.remote.dto.AsignacionDto
+import com.example.app_induztek.data.remote.dto.ClienteCrearDto
 import com.example.app_induztek.data.remote.dto.SolicitudCuentaCrearDto
 import com.example.app_induztek.data.remote.dto.SolicitudCuentaDto
 import com.example.app_induztek.data.remote.dto.EquipoCrearDto
 import com.example.app_induztek.data.remote.dto.EquipoDto
 import com.example.app_induztek.data.remote.dto.InstalacionCrearDto
 import com.example.app_induztek.data.remote.dto.InstalacionDto
-import com.example.app_induztek.data.remote.ApiResult
-import com.example.app_induztek.data.remote.RemoteDataSource
-import com.example.app_induztek.data.remote.TokenStore
 import com.example.app_induztek.data.remote.dto.PerfilUpdateDto
 import com.example.app_induztek.data.remote.dto.ProtocoloDto
 import com.example.app_induztek.data.remote.dto.ProtocoloSyncDto
+import com.example.app_induztek.data.remote.dto.TecnicoCrearDto
+import com.example.app_induztek.data.remote.dto.TipoEquipoDto
+import com.example.app_induztek.data.remote.dto.UsuarioCreadoDto
 import com.example.app_induztek.data.remote.dto.UsuarioDto
 import com.example.app_induztek.data.remote.toDto
 import com.example.app_induztek.data.remote.toEntity
 import com.example.app_induztek.security.PasswordHasher
 import com.example.app_induztek.security.PasswordPolicy
-import com.example.app_induztek.security.RutValidator
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 class InduztekRepository(
     private val database: AppDatabase,
@@ -83,11 +83,12 @@ class InduztekRepository(
     private suspend fun autenticarSinConexion(correo: String, password: String): ResultadoLogin {
         val usuario = usuarioDao.getUsuarioPorCorreo(correo)
         if (usuario == null || !usuario.activo) return ResultadoLogin.SinConexion
+        val rol = usuarioDao.getRolCodigoByUsuario(usuario.id_usuario) ?: ROL_TECNICO
+        if (rol == ROL_SUPERVISOR) return ResultadoLogin.SinConexion
         if (!PasswordHasher.verify(password, usuario.password_salt, usuario.password_hash)) {
             return ResultadoLogin.CredencialesInvalidas
         }
         tokenStore.restaurar(usuario.id_usuario)
-        val rol = usuarioDao.getRolCodigoByUsuario(usuario.id_usuario) ?: ROL_TECNICO
         return ResultadoLogin.Exito(usuario, rol, sinConexion = true)
     }
 
@@ -268,21 +269,6 @@ class InduztekRepository(
     suspend fun crearTecnico(datos: TecnicoCrearDto): ResultadoRemoto<UsuarioCreadoDto> =
         remote.crearTecnico(datos).comoResultado()
 
-    suspend fun crearEquipo(idInstalacion: Int, solicitud: EquipoCrearDto): ResultadoRemoto<EquipoDto> =
-        remote.crearEquipo(idInstalacion, solicitud).comoResultado()
-
-    suspend fun crearInstalacion(solicitud: InstalacionCrearDto): ResultadoRemoto<InstalacionDto> =
-        remote.crearInstalacion(solicitud).comoResultado()
-
-    suspend fun tiposEquipoRemotos(): ResultadoRemoto<List<TipoEquipoDto>> =
-        remote.tiposEquipo().comoResultado()
-
-    suspend fun equiposDeInstalacion(idInstalacion: Int): ResultadoRemoto<List<EquipoDto>> =
-        remote.equiposInstalacion(idInstalacion).comoResultado()
-
-    suspend fun instalacionesDeEmpresa(idCliente: Int): ResultadoRemoto<List<InstalacionDto>> =
-        remote.instalacionesCliente(idCliente).comoResultado()
-
     suspend fun crearCliente(datos: ClienteCrearDto): ResultadoRemoto<UsuarioCreadoDto> =
         remote.crearCliente(datos).comoResultado()
 
@@ -304,17 +290,35 @@ class InduztekRepository(
 
     suspend fun eliminarAsignacion(id: Int): ResultadoRemoto<Unit> = remote.eliminarAsignacion(id).comoResultado()
 
+    suspend fun cambiarFechaVisita(idAsignacion: Int, fecha: LocalDate?): ResultadoRemoto<AsignacionDto> =
+        remote.cambiarFechaVisita(idAsignacion, fecha?.toString()).comoResultado()
+
     suspend fun empresasAsignadas(idTecnico: Int): ResultadoRemoto<List<AsignacionDto>> =
         remote.empresasTecnico(idTecnico).comoResultado()
 
+    suspend fun instalacionesDeEmpresa(idCliente: Int): ResultadoRemoto<List<InstalacionDto>> =
+        remote.instalacionesCliente(idCliente).comoResultado()
+
+    suspend fun equiposDeInstalacion(idInstalacion: Int): ResultadoRemoto<List<EquipoDto>> =
+        remote.equiposInstalacion(idInstalacion).comoResultado()
+
+    suspend fun tiposEquipoRemotos(): ResultadoRemoto<List<TipoEquipoDto>> =
+        remote.tiposEquipo().comoResultado()
+
+    suspend fun crearInstalacion(solicitud: InstalacionCrearDto): ResultadoRemoto<InstalacionDto> =
+        remote.crearInstalacion(solicitud).comoResultado()
+
+    suspend fun crearEquipo(idInstalacion: Int, solicitud: EquipoCrearDto): ResultadoRemoto<EquipoDto> =
+        remote.crearEquipo(idInstalacion, solicitud).comoResultado()
+
     suspend fun registrarInstalacion(idTecnico: Int, solicitud: InstalacionCrearDto): ResultadoRemoto<InstalacionDto> {
-        val resultado = remote.crearInstalacion(solicitud).comoResultado()
+        val resultado = crearInstalacion(solicitud)
         if (resultado is ResultadoRemoto.Exito) actualizarDatosTecnico(idTecnico)
         return resultado
     }
 
     suspend fun registrarEquipo(idInstalacion: Int, solicitud: EquipoCrearDto): ResultadoRemoto<EquipoDto> {
-        val resultado = remote.crearEquipo(idInstalacion, solicitud).comoResultado()
+        val resultado = crearEquipo(idInstalacion, solicitud)
         if (resultado is ResultadoRemoto.Exito) equipoDao.upsertEquipos(listOf(resultado.datos.toEntity()))
         return resultado
     }
@@ -519,11 +523,11 @@ class InduztekRepository(
     private fun <T> ApiResult<T>.datos(): T? = (this as? ApiResult.Success)?.data
 
     companion object {
+        private const val MAX_IDS_SQL = 900
         const val ROL_CLIENTE = "CLIENTE"
         const val ROL_TECNICO = "TECNICO"
         const val ROL_SUPERVISOR = "SUPERVISOR"
         const val MENSAJE_SIN_CONEXION = "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo."
         const val MENSAJE_SESION_EXPIRADA = "Tu sesión expiró. Cierra sesión y vuelve a entrar con internet."
-        private const val MAX_IDS_SQL = 900
     }
 }
